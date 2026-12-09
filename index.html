@@ -1546,11 +1546,12 @@ function demoData(){const t=todayISO(),lahir=(Number(t.slice(0,4))-2)+t.slice(4)
  'k.diet':'Puasa sementara','k.target':'≥ 1 cc/kg/jam',
  'advc.umum':'Ampisilin-sulbaktam 4x600 mg IV\nParasetamol 180 mg IV bila suhu >38,5°C',
  'advc.cairan':'Rumatan 70% kebutuhan (± 32 cc/jam)','advc.napas':'HFNC 2 L/kg/mnt (24 L/mnt), FiO₂ 50%, target SpO₂ 92–97%','advc.diet':'Puasa sementara, evaluasi ulang 24 jam',
- 'cppt.0.jam':'13:00','cppt.0.soap':'1. Pola napas tidak efektif: RR turun 52 → 40x/mnt, retraksi berkurang, SpO₂ 92 → 96% dengan HFNC.\n2. Hipertermia: suhu 38,9°C jam 07, parasetamol IV jam 07.30, suhu 37,8°C jam 12.\n3. Risiko ketidakseimbangan cairan: balance dipantau per jam, diuresis cukup.',
+ 'cppt.0.jam':'13:00','cppt.0.soap':'1. Pola napas tidak efektif: masuk jam 07 RR 52x/mnt, SpO₂ 92%, retraksi subkostal → lapor DPJP, HFNC 24 L/mnt FiO₂ 50%. Jam 12 RR 32x/mnt, SpO₂ 97%, retraksi minimal, FiO₂ turun ke 35%.\n2. Hipertermia: suhu 38,9°C jam 07, parasetamol IV jam 07.30, suhu 37,5°C jam 12.\n3. Risiko ketidakseimbangan cairan: rumatan 32 cc/jam, diuresis ± 1,3 cc/kg/jam, balance dipantau per jam.\nRencana: lanjut HFNC, weaning FiO₂ sesuai target SpO₂, observasi TTV tiap jam.',
+ 'esk.0.jam':'07:10','esk.0.skor':'RR 52, SpO₂ 92%, HR 168, suhu 38,9','esk.0.temuan':'Distres napas: retraksi subkostal, napas cuping hidung','esk.0.lapor':'dr. Demo (DPJP) · 07:10','esk.0.tind':'HFNC 2 L/kg/mnt FiO₂ 50%, parasetamol IV, evaluasi tiap 15 mnt','esk.0.paraf':'DA',
  'catatan':'Data ini FIKTIF untuk latihan mode demo. Diagnosa keperawatan: pola napas tidak efektif, hipertermia, risiko ketidakseimbangan cairan.'};
- const v={nadi:[168,162,158,150,146,142],suhu:['38,9','38,6','38,2','38,0','37,9','37,8'],td:['92/58','94/58','95/60','96/60','96/62','98/62'],rr:[52,50,48,44,42,40],spo2:[92,93,94,95,96,96],
-  crt:[3,3,2,2,2,2],akral:['H','H','H','H','H','H'],gcs:['4/4/6','4/4/6','4/5/6','4/5/6','4/5/6','4/5/6'],mode:['HFNC','HFNC','HFNC','HFNC','HFNC','HFNC'],fio2:[50,50,45,45,40,40],
-  flacc:[4,3,3,2,2,2],cair1:[32,32,32,32,32,32],urin:['',20,'',25,'',22]};
+ const v={nadi:[168,158,148,138,132,128],suhu:['38,9','38,6','38,1','37,8','37,6','37,5'],td:['92/58','94/58','95/60','96/60','96/62','98/62'],rr:[52,46,40,36,34,32],spo2:[92,94,95,96,96,97],
+  crt:[3,3,2,2,2,2],akral:['H','H','H','H','H','H'],gcs:['4/4/6','4/4/6','4/5/6','4/5/6','4/5/6','4/5/6'],mode:['HFNC','HFNC','HFNC','HFNC','HFNC','HFNC'],fio2:[50,50,45,40,40,35],
+  flacc:[4,3,3,2,2,2],cair1:[32,32,32,32,32,32],urin:[14,16,15,18,16,17]};
  Object.entries(v).forEach(([k,a])=>a.forEach((x,i)=>{if(x!=='')d[`g.${k}.${i}`]=String(x)}));return d}
 function showAuth(msg){const us=users().filter(u=>u.aktif!==false),box=$('#authBox');lockUI(true);
  if(!users().length){box.innerHTML=`<h2>Buat akun admin</h2><p class="am">Pertama kali dipakai di browser ini. Akun admin bisa menambah perawat & dokter serta mereset PIN.</p>
