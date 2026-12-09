@@ -1530,10 +1530,28 @@ const mdlClose=()=>{$('#mdl').hidden=true;$('#mBody').innerHTML=''};
 function lockUI(on){document.body.classList.toggle('locked',on);[...document.body.children].forEach(e=>{if(e.id!=='authOv'&&e.tagName!=='SCRIPT'&&e.tagName!=='STYLE')e.inert=on});$('#authOv').hidden=!on;if(on)mdlClose()}
 function renderWho(){const u=AUTH.user;$('#btnUser').textContent=u?`👤 ${u.nama}`:'👤 —';$('#btnUser').title=u?`${u.nama} · ${u.role} — klik untuk akun / keluar`:''}
 const DEMO_LINK=DEMO?'':'<p class="am small"><a href="?demo=1" target="_blank" rel="noopener">Coba mode demo (data terpisah)</a></p>';
-const DEMO_NOTE=DEMO?'<p class="am warn">Mode demo: data terpisah dari data asli. PIN demo: <b>'+DEMO_PIN+'</b></p>':'';
+const DEMO_NOTE=DEMO?'<p class="am warn">Mode demo: data terpisah dari data asli. Pasien contoh fiktif sudah terisi. Masuk sebagai <b>Demo Admin</b> (perawat) atau <b>dr. Demo</b> (dokter), PIN: <b>'+DEMO_PIN+'</b></p>':'';
 // Akun demo di namespace demo: admin "Demo Admin" dengan PIN demo, dibuat sekali saat pertama dibuka
 async function seedDemo(){const u={id:uid(),nama:'Demo Admin',nip:'',paraf:'DA',role:'admin',aktif:true,salt:uid()+uid(),dibuat:Date.now()};
- u.ph=await pinHash(DEMO_PIN,u.salt);saveUsers([u]);await encSetup(u.id,DEMO_PIN);dekSesiHapus();DEK=null}
+ u.ph=await pinHash(DEMO_PIN,u.salt);
+ const d={id:uid(),nama:'dr. Demo, Sp.A',nip:'',paraf:'DD',role:'dokter',aktif:true,salt:uid()+uid(),dibuat:Date.now()};d.ph=await pinHash(DEMO_PIN,d.salt);
+ saveUsers([u,d]);await encSetup(u.id,DEMO_PIN);const K=encKeysLoad();K.wrap[d.id]=await wrapFor(DEMO_PIN);encKeysSave(K);dekSesiHapus();DEK=null}
+// Pasien contoh mode demo (fiktif): An. D, 2 th, 12 kg, pneumonia berat + gagal napas akut tipe 1, masuk PICU jam 07.00
+function demoData(){const t=todayISO(),lahir=(Number(t.slice(0,4))-2)+t.slice(4),d={'p.tanggal':t,...tkDefaults(),
+ 'p.nama':'An. D (DEMO – fiktif)','p.rm':'DEMO-001','p.jk':'L','p.tgllahir':lahir,'p.bb':'12','p.tb':'86','p.bed':'1','p.tglmasuk':t,
+ 'p.dx':'Pneumonia berat dengan gagal napas akut tipe 1','p.alergi':'Tidak ada','p.dpjp':'dr. Demo, Sp.A','bal.masuk':'07:00',
+ 'a.iv.lok':'Tangan kiri, 24G','a.iv.tgl':t,'a.ngt.lok':'NGT 8 Fr','a.ngt.tgl':t,'a.kat.lok':'Foley 8 Fr','a.kat.tgl':t,
+ 'lab.jam1':'07:30','lab.bga.1':'7,31 / 48 / 68','lab.dl.1':'10,8 / 18.400 / 245',
+ 'g.ob1.nama':'Ampisilin-sulbaktam 4x600 mg IV','g.ob2.nama':'Parasetamol 180 mg IV k/p suhu >38,5°C','g.cair1.nama':'D5 ¼NS',
+ 'k.diet':'Puasa sementara','k.target':'≥ 1 cc/kg/jam',
+ 'advc.umum':'Ampisilin-sulbaktam 4x600 mg IV\nParasetamol 180 mg IV bila suhu >38,5°C',
+ 'advc.cairan':'Rumatan 70% kebutuhan (± 32 cc/jam)','advc.napas':'HFNC 2 L/kg/mnt (24 L/mnt), FiO₂ 50%, target SpO₂ 92–97%','advc.diet':'Puasa sementara, evaluasi ulang 24 jam',
+ 'cppt.0.jam':'13:00','cppt.0.soap':'1. Pola napas tidak efektif: RR turun 52 → 40x/mnt, retraksi berkurang, SpO₂ 92 → 96% dengan HFNC.\n2. Hipertermia: suhu 38,9°C jam 07, parasetamol IV jam 07.30, suhu 37,8°C jam 12.\n3. Risiko ketidakseimbangan cairan: balance dipantau per jam, diuresis cukup.',
+ 'catatan':'Data ini FIKTIF untuk latihan mode demo. Diagnosa keperawatan: pola napas tidak efektif, hipertermia, risiko ketidakseimbangan cairan.'};
+ const v={nadi:[168,162,158,150,146,142],suhu:['38,9','38,6','38,2','38,0','37,9','37,8'],td:['92/58','94/58','95/60','96/60','96/62','98/62'],rr:[52,50,48,44,42,40],spo2:[92,93,94,95,96,96],
+  crt:[3,3,2,2,2,2],akral:['H','H','H','H','H','H'],gcs:['4/4/6','4/4/6','4/5/6','4/5/6','4/5/6','4/5/6'],mode:['HFNC','HFNC','HFNC','HFNC','HFNC','HFNC'],fio2:[50,50,45,45,40,40],
+  flacc:[4,3,3,2,2,2],cair1:[32,32,32,32,32,32],urin:['',20,'',25,'',22]};
+ Object.entries(v).forEach(([k,a])=>a.forEach((x,i)=>{if(x!=='')d[`g.${k}.${i}`]=String(x)}));return d}
 function showAuth(msg){const us=users().filter(u=>u.aktif!==false),box=$('#authBox');lockUI(true);
  if(!users().length){box.innerHTML=`<h2>Buat akun admin</h2><p class="am">Pertama kali dipakai di browser ini. Akun admin bisa menambah perawat & dokter serta mereset PIN.</p>
   <label>Nama lengkap<input id="aNama" autocomplete="off" placeholder="mis. Ns. Lailatus S"></label><label>NIP / ID pegawai<input id="aNip" autocomplete="off"></label>
@@ -1583,7 +1601,7 @@ function pulihkanUI(){const adm=users().filter(u=>u.role==='admin'&&u.aktif!==fa
 async function masuk(u){AUTH.user=u;sessionStorage.setItem(SKEY,JSON.stringify({id:u.id,last:Date.now()}));sessionStorage.setItem(SKEY+'-last',u.id);renderWho();lockUI(false);
  try{await dataReady()}catch(e){setStatus('Gagal memuat data terenkripsi')}
  if(DEK)encAllPlain().catch(()=>{});renderCadangan();jadwalCadangan();
- if(!store.current||!store.sheets[store.current]){const ids=Object.keys(store.sheets).sort((a,b)=>(store.sheets[b].data['p.tanggal']||'').localeCompare(store.sheets[a].data['p.tanggal']||''));if(ids.length)store.current=ids[0];else newSheet()}
+ if(!store.current||!store.sheets[store.current]){const ids=Object.keys(store.sheets).sort((a,b)=>(store.sheets[b].data['p.tanggal']||'').localeCompare(store.sheets[a].data['p.tanggal']||''));if(ids.length)store.current=ids[0];else newSheet(DEMO?demoData():undefined)}
  load(store.current);applyAkses();renderWho();setTimeout(cekPulang,500);if(typeof renderSettings==='function'&&$('#sbody'))try{renderSettings()}catch(e){}}
 function keluar(why){if(!AUTH.user)return;flushSave();auditEvt(why||'keluar','','');AUTH.user=null;DEK=null;dekSesiHapus();store.sheets={};store.current=null;sessionStorage.removeItem(SKEY);renderWho();applyAkses();showAuth(why==='keluar otomatis'?'Keluar otomatis karena tidak dipakai. Masuk lagi untuk melanjutkan.':'')}
 // tidak dipakai → keluar otomatis
