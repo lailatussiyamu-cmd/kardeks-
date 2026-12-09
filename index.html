@@ -797,7 +797,9 @@ function buildBack(){
 buildGrid();buildSide();buildBottom();buildBack();
 
 /* ---------- data ---------- */
-const KEY='kardeks-picu-f61';
+// Mode demo (?demo=1): storage & IndexedDB dipisah total dari data asli di browser yang sama.
+const DEMO=/[?&]demo=1(&|$)/.test(location.search),DEMO_PIN='123456';
+const KEY=DEMO?'kardeks-picu-f61-demo':'kardeks-picu-f61';
 const todayISO=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
 const addDays=(iso,n)=>{const d=new Date(iso+'T00:00:00');d.setDate(d.getDate()+n);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
 let store={sheets:{},current:null};
@@ -1527,13 +1529,18 @@ const mdl=(title,body,wide)=>{$('#mTitle').textContent=title;$('#mBody').innerHT
 const mdlClose=()=>{$('#mdl').hidden=true;$('#mBody').innerHTML=''};
 function lockUI(on){document.body.classList.toggle('locked',on);[...document.body.children].forEach(e=>{if(e.id!=='authOv'&&e.tagName!=='SCRIPT'&&e.tagName!=='STYLE')e.inert=on});$('#authOv').hidden=!on;if(on)mdlClose()}
 function renderWho(){const u=AUTH.user;$('#btnUser').textContent=u?`👤 ${u.nama}`:'👤 —';$('#btnUser').title=u?`${u.nama} · ${u.role} — klik untuk akun / keluar`:''}
+const DEMO_LINK=DEMO?'':'<p class="am small"><a href="?demo=1" target="_blank" rel="noopener">Coba mode demo (data terpisah)</a></p>';
+const DEMO_NOTE=DEMO?'<p class="am warn">Mode demo: data terpisah dari data asli. PIN demo: <b>'+DEMO_PIN+'</b></p>':'';
+// Akun demo di namespace demo: admin "Demo Admin" dengan PIN demo, dibuat sekali saat pertama dibuka
+async function seedDemo(){const u={id:uid(),nama:'Demo Admin',nip:'',paraf:'DA',role:'admin',aktif:true,salt:uid()+uid(),dibuat:Date.now()};
+ u.ph=await pinHash(DEMO_PIN,u.salt);saveUsers([u]);await encSetup(u.id,DEMO_PIN);dekSesiHapus();DEK=null}
 function showAuth(msg){const us=users().filter(u=>u.aktif!==false),box=$('#authBox');lockUI(true);
  if(!users().length){box.innerHTML=`<h2>Buat akun admin</h2><p class="am">Pertama kali dipakai di browser ini. Akun admin bisa menambah perawat & dokter serta mereset PIN.</p>
   <label>Nama lengkap<input id="aNama" autocomplete="off" placeholder="mis. Ns. Lailatus S"></label><label>NIP / ID pegawai<input id="aNip" autocomplete="off"></label>
   <label>Paraf (inisial)<input id="aParaf" autocomplete="off" maxlength="6"></label>
   <label>PIN (4–6 angka)<input id="aPin" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></label><label>Ulangi PIN<input id="aPin2" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></label>
   <div class="aerr" id="aErr"></div><button id="aGo" class="pri">Buat akun &amp; masuk</button>
-  <p class="am small">PIN tidak bisa dilihat lagi. Bila lupa, admin lain yang mereset — catat siapa saja adminnya.</p>`;
+  <p class="am small">PIN tidak bisa dilihat lagi. Bila lupa, admin lain yang mereset — catat siapa saja adminnya.</p>${DEMO_LINK}`;
   $('#aNama').oninput=()=>{$('#aParaf').value=inisial($('#aNama').value)};
   $('#aGo').onclick=async()=>{const nama=rapi($('#aNama').value),pin=$('#aPin').value;
    if(!nama)return void($('#aErr').textContent='Isi nama');if(!pinOk(pin))return void($('#aErr').textContent='PIN harus 4–6 angka');if(pin!==$('#aPin2').value)return void($('#aErr').textContent='PIN tidak sama');
@@ -1543,7 +1550,7 @@ function showAuth(msg){const us=users().filter(u=>u.aktif!==false),box=$('#authB
    showRecovery(rec,()=>masuk(u))};
   setTimeout(()=>$('#aNama').focus(),50);return}
  const last=sessionStorage.getItem(SKEY+'-last')||'';
- box.innerHTML=`<h2>Masuk</h2>${msg?`<p class="am warn">${esc(msg)}</p>`:''}
+ box.innerHTML=`<h2>Masuk</h2>${DEMO_NOTE}${msg?`<p class="am warn">${esc(msg)}</p>`:''}
   <label>Nama<select id="aUser">${us.map(u=>`<option value="${u.id}" ${u.id===last?'selected':''}>${esc(u.nama)}${u.role==='dokter'?' (dokter)':''}${u.nip?' · '+esc(u.nip):''}</option>`).join('')}</select></label>
   <label>PIN<input id="aPin" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></label><div class="aerr" id="aErr"></div><button id="aGo" class="pri">Masuk</button>
   <p class="am small">Keluar otomatis setelah ${IDLE/60e3} menit tidak dipakai. Lupa PIN? Minta admin mereset.</p>`;
@@ -1558,7 +1565,7 @@ function showAuth(msg){const us=users().filter(u=>u.aktif!==false),box=$('#authB
   try{DEK=await unwrapWith(pin,K.wrap[u.id])}catch(e){$('#aErr').textContent='PIN benar tapi kunci gagal dibuka';AUTH.user=null;return}
   await dekSesiSimpan();auditEvt('masuk','','');masuk(u)};
  $('#aGo').onclick=go;$('#aPin').onkeydown=e=>{if(e.key==='Enter')go()};
- box.insertAdjacentHTML('beforeend','<p class="am small"><a href="#" id="aLupa">Lupa PIN? Buka dengan kunci pemulihan</a></p>');
+ box.insertAdjacentHTML('beforeend','<p class="am small"><a href="#" id="aLupa">Lupa PIN? Buka dengan kunci pemulihan</a></p>'+DEMO_LINK);
  $('#aLupa').onclick=ev=>{ev.preventDefault();pulihkanUI()};
  setTimeout(()=>$('#aPin').focus(),50)}
 // Pulihkan akses dengan kunci pemulihan → buka DEK, lalu admin menetapkan PIN baru
@@ -1709,7 +1716,7 @@ const s=JSON.parse(sessionStorage.getItem(SKEY)||'null'),u=s&&users().find(x=>x.
 if(u&&Date.now()-s.last<IDLE&&enkripsiAktif()&&await dekSesiMuat()){AUTH.user=u;renderWho();
  try{await dataReady()}catch(e){}if(!store.current||!store.sheets[store.current]){const ids=Object.keys(store.sheets);if(ids.length)store.current=ids[0];else newSheet()}
  load(store.current);applyAkses();cekPulang();setStatus('Tersimpan otomatis di browser ini')}
-else showAuth();
+else{if(DEMO){document.title='[DEMO] '+document.title;if(!users().length){try{await seedDemo()}catch(e){console.error('seedDemo',e)}}}showAuth()}
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(drawChart);
 })();
 </script>
